@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>TIPSY TOWER TRICKS 3D</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; height: 100dvh; overflow: hidden;
+    background: #1b110c;
+    font-family: "Georgia", "Palatino", "Avenir Next", serif;
+    color: #fdf6e9; touch-action: none; overscroll-behavior: none;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+  /* Woodworker's Semicircular Brass Protractor Tilt-Gauge HUD */
+  #gaugeHud {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 6; pointer-events: none;
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 0;
+    display: flex; justify-content: space-between; align-items: flex-start;
+  }
+  .layerBadge {
+    background: rgba(38, 22, 12, 0.88); border: 1.5px solid #d4a359; border-radius: 12px;
+    padding: 6px 10px; font-family: system-ui, sans-serif; text-align: center; min-width: 78px;
+  }
+  .layerBadge small { display: block; font-size: 9px; font-weight: 800; color: #c7ab89; letter-spacing: 1px; }
+  .layerBadge b { font-size: 16px; color: #ffd97d; }
+
+  .brassDial {
+    background: radial-gradient(circle at 50% 90%, #3d2516 0%, #21130b 100%);
+    border: 2px solid #d4a359; border-radius: 90px 90px 16px 16px;
+    padding: 7px 16px 6px; text-align: center; min-width: 154px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+  }
+  .dialArc { width: 108px; height: 46px; display: block; margin: 0 auto; }
+  .dialTxt { font-family: system-ui, sans-serif; font-size: 11px; font-weight: 900; letter-spacing: 0.1em; color: #f6d083; margin-top: -2px; }
+
+  .woodBtns { display: flex; gap: 6px; pointer-events: auto; font-family: system-ui, sans-serif; }
+  .wBtn {
+    min-width: 44px; min-height: 44px; padding: 0 11px; border-radius: 12px;
+    background: #3b2314; border: 2px solid #d4a359; color: #f6d083;
+    font-size: 12px; font-weight: 900; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  }
+  .wBtn.on2p { background: #b5451b; color: #fff; border-color: #ffd166; }
+
+  /* Parchment Bottom Turn Scroll */
+  #turnScroll {
+    position: fixed; left: 14px; right: 14px; bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    z-index: 6; pointer-events: none; display: flex; justify-content: space-between; align-items: center;
+    background: linear-gradient(90deg, #f8ecd4, #efe0be); color: #3b2314;
+    border: 2.5px solid #8c5a2b; border-radius: 14px; padding: 8px 14px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45); font-family: system-ui, sans-serif;
+  }
+  .tsWho { font-size: 13px; font-weight: 900; }
+  .tsScores { font-size: 12px; font-weight: 800; color: #6e441f; }
+
+  /* Floating Block Pull Caliper Gauge */
+  #pullChip {
+    position: fixed; left: 0; top: 0; transform: translate(-50%, -140%);
+    background: rgba(33, 19, 11, 0.94); border: 2px solid #ffd97d;
+    border-radius: 10px; padding: 5px 11px; pointer-events: none; z-index: 9;
+    font-family: system-ui, sans-serif; font-size: 11px; font-weight: 900; color: #ffd97d;
+    display: none; white-space: nowrap; box-shadow: 0 6px 16px rgba(0,0,0,0.55);
+  }
+
+  /* Emergency Pip Balance Save Button Overlay! */
+  #savePrompt {
+    position: fixed; left: 50%; top: 46%; transform: translate(-50%, -50%);
+    z-index: 12; display: none; pointer-events: auto;
+    background: radial-gradient(circle, #e63946, #9d0208);
+    border: 3.5px solid #ffd97d; border-radius: 999px;
+    padding: 14px 26px; color: #fff; font-family: system-ui, sans-serif;
+    font-size: 16px; font-weight: 900; letter-spacing: 0.08em; cursor: pointer;
+    box-shadow: 0 0 34px rgba(230, 57, 70, 0.85);
+    animation: urgentPulse 0.28s infinite alternate;
+  }
+  @keyframes urgentPulse { from { transform: translate(-50%, -50%) scale(0.96); } to { transform: translate(-50%, -50%) scale(1.06); } }
+
+  /* Compact Non-Blocking Coach */
+  #woodCoach {
+    position: fixed; left: 50%; bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%); z-index: 5; pointer-events: none;
+    transition: opacity 0.25s; font-family: system-ui, sans-serif; white-space: normal;
+    width: max-content; max-width: calc(100vw - 24px); text-align: center;
+  }
+  #woodCoach.hide { opacity: 0; }
+  .pullBadge {
+    display: inline-block; background: rgba(38, 22, 12, 0.92); color: #ffd97d;
+    border: 2px solid #d4a359; padding: 8px 16px; border-radius: 999px;
+    font-size: 11px; font-weight: 900; line-height: 1.3; box-shadow: 0 8px 22px rgba(0,0,0,0.55);
+  }
+
+  #prankBanner {
+    position: fixed; left: 0; right: 0; top: 22%; z-index: 7; pointer-events: none;
+    text-align: center; font-family: system-ui, sans-serif; font-size: 21px; font-weight: 900;
+    color: #ffd97d; opacity: 0; text-shadow: 0 3px 14px #000;
+  }
+  #prankBanner.show { animation: pFade 1.15s ease-out forwards; }
+  @keyframes pFade {
+    0% { opacity: 0; transform: scale(0.6); }
+    20% { opacity: 1; transform: scale(1.1); }
+    80% { opacity: 1; transform: translateY(-6px); }
+    100% { opacity: 0; transform: translateY(-20px); }
+  }
+
+  #timberModal {
+    position: fixed; inset: 0; z-index: 15; display: none; align-items: center; justify-content: center;
+    padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+    background: rgba(18, 10, 6, 0.78); backdrop-filter: blur(6px); font-family: system-ui, sans-serif;
+  }
+  .woodCard {
+    width: min(92vw, 390px); background: #2c1a0e; border: 3px solid #d4a359;
+    border-radius: 24px; padding: 22px 20px 18px; text-align: center;
+    box-shadow: 0 22px 55px rgba(0,0,0,0.72);
+  }
+  .wcSub { font-size: 11px; font-weight: 900; letter-spacing: 0.18em; color: #f4a261; }
+  .wcTitle { font-size: 26px; font-weight: 900; margin: 6px 0; color: #ffd97d; }
+  .wcDesc { font-size: 12.5px; color: #e6d2b8; margin-bottom: 14px; line-height: 1.45; }
+  .wcGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 15px; }
+  .wcCell { background: rgba(255,255,255,0.06); border-radius: 12px; padding: 9px 4px; border: 1px solid rgba(212,163,89,0.3); }
+  .wcCell b { display: block; font-size: 19px; color: #ffd97d; }
+  .wcCell span { font-size: 9.5px; font-weight: 800; color: #c7ab89; }
+  .wcActions { display: flex; gap: 8px; }
+  .shareWoodBtn {
+    flex: 0 0 34%; min-height: 52px; border: 2px solid #d4a359; border-radius: 14px;
+    background: #3d2516; color: #ffd97d; font-size: 13px; font-weight: 900; cursor: pointer;
+  }
+  .stackBtn {
+    flex: 1; min-height: 52px; border: none; border-radius: 14px; cursor: pointer;
+    background: linear-gradient(90deg, #ffd97d, #e09f3e); color: #2b170a;
+    font-size: 17px; font-weight: 900;
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="stage"></canvas>
+
+<div id="gaugeHud">
+  <div class="layerBadge">
+    <small>HEIGHT</small>
+    <b id="heightTag">10F</b>
+  </div>
+  <div class="brassDial">
+    <svg class="dialArc" viewBox="0 0 120 56">
+      <path d="M 12 50 A 48 48 0 0 1 108 50" fill="none" stroke="#4f3320" stroke-width="9" stroke-linecap="round"/>
+      <path d="M 12 50 A 48 48 0 0 1 78 9" fill="none" stroke="#52b788" stroke-width="7" stroke-linecap="round"/>
+      <path d="M 78 9 A 48 48 0 0 1 108 50" fill="none" stroke="#e63946" stroke-width="7" stroke-linecap="round"/>
+      <line id="needleLine" x1="60" y1="50" x2="22" y2="34" stroke="#ffd97d" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="60" cy="50" r="5" fill="#ffd97d"/>
+    </svg>
+    <div class="dialTxt" id="tiltText">TILT 1.8° / 18°</div>
+  </div>
+  <div class="woodBtns">
+    <button class="wBtn" id="modeBtn">1P</button>
+    <button class="wBtn" id="muteBtn" aria-label="Toggle sound">🔊</button>
+  </div>
+</div>
+
+<div id="pullChip">🪵 SAFE PULL · 0%</div>
+<button id="savePrompt">🐧 TAP FAST TO SAVE PIP! (0/3)</button>
+
+<div id="woodCoach">
+  <span class="pullBadge">👆 DRAG ANY BLOCK · SWIPE BG TO ORBIT 360°</span>
+</div>
+
+<div id="prankBanner"></div>
+
+<div id="turnScroll">
+  <span class="tsWho" id="turnLabel">YOUR TURN · PULL 1</span>
+  <span class="tsScores" id="scoreLabel">YOU 0 · AI 0</span>
+</div>
+
+<div id="timberModal">
+  <div class="woodCard">
+    <div class="wcSub" id="wcSub">TIMBER!!</div>
+    <div class="wcTitle" id="wcTitle">STEADY CRAFTSMAN!</div>
+    <div class="wcDesc" id="wcDesc"></div>
+    <div class="wcGrid">
+      <div class="wcCell"><b id="stHeight">10</b><span>LAYERS</span></div>
+      <div class="wcCell"><b id="stPts">0</b><span>SCORE</span></div>
+      <div class="wcCell"><b id="stBest">10</b><span>BEST LAYER</span></div>
+    </div>
+    <div class="wcActions">
+      <button class="shareWoodBtn" id="shareBtn">📋 SHARE</button>
+      <button class="stackBtn" id="againBtn">↻ PLAY AGAIN</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+let hasInteracted = false;
+
+const safeLSGet = (k, d = '') => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
+const safeLSSet = (k, v) => { try { localStorage.setItem(k, String(v)); } catch {} };
+const safeVibrate = (p) => { if (hasInteracted) try { navigator.vibrate?.(p); } catch {} };
+
+const canvas = document.getElementById('stage');
+const woodCoach = document.getElementById('woodCoach');
+const heightTag = document.getElementById('heightTag');
+const pullChip = document.getElementById('pullChip');
+const savePrompt = document.getElementById('savePrompt');
+const needleLine = document.getElementById('needleLine');
+const tiltText = document.getElementById('tiltText');
+const turnLabel = document.getElementById('turnLabel');
+const scoreLabel = document.getElementById('scoreLabel');
+const prankBanner = document.getElementById('prankBanner');
+const modeBtn = document.getElementById('modeBtn');
+const muteBtn = document.getElementById('muteBtn');
+const timberModal = document.getElementById('timberModal');
+const shareBtn = document.getElementById('shareBtn');
+const againBtn = document.getElementById('againBtn');
+
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+
+let bestLayer = Number(safeLSGet('ttt3d_best_layer') || 10);
+
+/* ---------------- Wood Knock, Scrape & Chime Audio ---------------- */
+let ac = null, master = null, soundOn = true;
+function initAudio() {
+  if (!ac) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    ac = new Ctx(); master = ac.createGain();
+    master.gain.value = soundOn ? 0.78 : 0; master.connect(ac.destination);
+  }
+  if (ac && ac.state !== 'running') ac.resume().catch(() => {});
+}
+function knock(f, d = 0.1, w = 'triangle', v = 0.25, to = null) {
+  if (!ac || ac.state !== 'running' || !soundOn) return;
+  const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+  o.type = w; o.frequency.setValueAtTime(f, t);
+  if (to) o.frequency.exponentialRampToValueAtTime(Math.max(40, to), t + d);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(v, t + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + d + 0.02);
+}
+
+muteBtn.addEventListener('click', e => {
+  e.stopPropagation(); initAudio();
+  soundOn = !soundOn; muteBtn.textContent = soundOn ? '🔊' : '🔇';
+  if (master && ac) master.gain.setTargetAtTime(soundOn ? 0.78 : 0, ac.currentTime, 0.02);
+});
+
+/* ---------------- Three.js Cozy Fireside Bokeh Studio ---------------- */
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+pmrem.dispose();
+
+function makeBokehBackdrop() {
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 512;
+  const c = cv.getContext('2d');
+  const g = c.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0, '#1a1026'); g.addColorStop(0.55, '#3b2118'); g.addColorStop(1, '#1d100a');
+  c.fillStyle = g; c.fillRect(0, 0, 512, 512);
+  const cols = ['rgba(255,214,112,0.36)', 'rgba(255,150,90,0.28)', 'rgba(130,210,255,0.2)'];
+  for (let i = 0; i < 42; i++) {
+    const x = (i * 97) % 512, y = 40 + (i * 67) % 280, r = 10 + (i % 4) * 9;
+    const rg = c.createRadialGradient(x, y, 1, x, y, r);
+    rg.addColorStop(0, cols[i % 3]); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = rg; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+scene.background = makeBokehBackdrop();
+
+const camera = new THREE.PerspectiveCamera(39, window.innerWidth / window.innerHeight, 0.1, 100);
+
+scene.add(new THREE.HemisphereLight(0xffeacc, 0x3b2314, 0.88));
+const lamp = new THREE.DirectionalLight(0xfff0d4, 1.58);
+lamp.position.set(5, 14, 7);
+lamp.castShadow = true;
+lamp.shadow.mapSize.set(1024, 1024);
+scene.add(lamp);
+
+/* ---------------- Procedural Wood-Grain & Gold Filigree Textures ---------------- */
+function makeWoodGrainTex(baseHex, ringHex) {
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128;
+  const c = cv.getContext('2d');
+  c.fillStyle = baseHex; c.fillRect(0, 0, 256, 128);
+  c.strokeStyle = ringHex; c.lineWidth = 2;
+  for (let i = 0; i < 24; i++) {
+    c.beginPath();
+    const y0 = i * 6;
+    c.moveTo(0, y0);
+    c.bezierCurveTo(85, y0 + Math.sin(i) * 8, 170, y0 - Math.cos(i) * 8, 256, y0 + 2);
+    c.stroke();
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+function makeGoldFiligreeTex() {
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128;
+  const c = cv.getContext('2d');
+  c.fillStyle = '#f4c430'; c.fillRect(0, 0, 256, 128);
+  c.strokeStyle = '#fff5b8'; c.lineWidth = 3;
+  c.strokeRect(10, 10, 236, 108);
+  for (let x = 28; x < 230; x += 36) {
+    c.beginPath(); c.moveTo(x, 22); c.lineTo(x + 16, 64); c.lineTo(x, 106); c.lineTo(x - 16, 64); c.closePath(); c.stroke();
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const WOOD_MATS = [
+  new THREE.MeshPhysicalMaterial({ map: makeWoodGrainTex('#c93b3b', '#9e2424'), roughness: 0.24, clearcoat: 0.75 }),
+  new THREE.MeshPhysicalMaterial({ map: makeWoodGrainTex('#2a8c82', '#1b635c'), roughness: 0.24, clearcoat: 0.75 }),
+  new THREE.MeshPhysicalMaterial({ map: makeWoodGrainTex('#e08e3c', '#b3671e'), roughness: 0.24, clearcoat: 0.75 }),
+  new THREE.MeshPhysicalMaterial({ map: makeWoodGrainTex('#3d648f', '#274466'), roughness: 0.24, clearcoat: 0.75 })
+];
+const GOLD_MAT = new THREE.MeshPhysicalMaterial({
+  map: makeGoldFiligreeTex(), metalness: 0.78, roughness: 0.16, clearcoat: 1.0,
+  emissive: 0x664400, emissiveIntensity: 0.35
+});
+const ICE_MAT = new THREE.MeshPhysicalMaterial({
+  color: 0xa8ecff, roughness: 0.06, metalness: 0.05, clearcoat: 1.0, transparent: true, opacity: 0.8
+});
+
+// Grained Walnut Tabletop + Real 3D Vintage Brass Desk Fan + Wind Stream Ribbons!
+const tableMesh = new THREE.Mesh(
+  new THREE.CylinderGeometry(6.4, 6.7, 0.65, 48),
+  new THREE.MeshPhysicalMaterial({ map: makeWoodGrainTex('#693f26', '#4a2916'), roughness: 0.38, clearcoat: 0.45 })
+);
+tableMesh.position.y = -0.32; tableMesh.receiveShadow = true;
+scene.add(tableMesh);
+
+const brassPropMat = new THREE.MeshPhysicalMaterial({ color: 0xd4a359, metalness: 0.86, roughness: 0.2 });
+const deskFan = new THREE.Group();
+deskFan.position.set(-3.4, 0, 1.2);
+deskFan.rotation.y = 1.15;
+const fanStand = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.55, 1.3, 16), brassPropMat);
+fanStand.position.y = 0.65;
+const fanCage = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.05, 10, 24), brassPropMat);
+fanCage.position.set(0, 1.45, 0.2);
+const fanBlades = new THREE.Group();
+fanBlades.position.set(0, 1.45, 0.2);
+for (let i = 0; i < 4; i++) {
+  const bl = new THREE.Mesh(new RoundedBoxGeometry(0.22, 0.58, 0.04, 2, 0.02), brassPropMat);
+  const a = (i / 4) * Math.PI * 2;
+  bl.position.set(Math.cos(a) * 0.28, Math.sin(a) * 0.28, 0);
+  bl.rotation.z = a;
+  fanBlades.add(bl);
+}
+deskFan.add(fanStand, fanCage, fanBlades);
+scene.add(deskFan);
+
+// Visible Wind Gust Streaks when Desk Fan Prank is Active!
+const windStreaks = [];
+for (let i = 0; i < 6; i++) {
+  const m = new THREE.Mesh(
+    new THREE.BoxGeometry(1.4, 0.03, 0.03),
+    new THREE.MeshBasicMaterial({ color: 0xa8ecff, transparent: true, opacity: 0 })
+  );
+  scene.add(m);
+  windStreaks.push({ m, phase: i / 6 });
+}
+
+// Visible Animated Brass Clockwork Hand for AI Rival "Barnaby"!
+const aiHand = new THREE.Group();
+const palm = new THREE.Mesh(new RoundedBoxGeometry(0.45, 0.22, 0.55, 3, 0.06), brassPropMat);
+const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.45, 14), new THREE.MeshStandardMaterial({ color: 0x6b2d1f }));
+cuff.rotation.x = Math.PI / 2; cuff.position.z = 0.45;
+aiHand.add(palm, cuff);
+aiHand.visible = false;
+scene.add(aiHand);
+
+// Sawdust / Ice Sparkle Particles on Block Slide!
+const dustBits = [];
+const dustGeo = new THREE.BoxGeometry(0.08, 0.08, 0.08);
+for (let i = 0; i < 40; i++) {
+  const m = new THREE.Mesh(dustGeo, new THREE.MeshBasicMaterial({ color: 0xf6d083 }));
+  m.visible = false; scene.add(m);
+  dustBits.push({ m, life: 0, vx: 0, vy: 0, vz: 0 });
+}
+function emitDust(x, y, z, colHex, n = 8) {
+  let c = 0;
+  for (const d of dustBits) {
+    if (d.life <= 0) {
+      d.life = 0.45 + Math.random() * 0.25;
+      d.vx = (Math.random() - 0.5) * 2.5; d.vy = 1.2 + Math.random() * 2.0; d.vz = (Math.random() - 0.5) * 2.5;
+      d.m.position.set(x, y, z); d.m.material.color.setHex(colHex); d.m.visible = true;
+      if (++c >= n) break;
+    }
+  }
+}
+
+/* ---------------- Tower Pivot + Expressive Pip the Penguin ---------------- */
+const towerPivot = new THREE.Group();
+scene.add(towerPivot);
+
+function buildPipPenguin() {
+  const g = new THREE.Group();
+  const darkCoat = new THREE.MeshPhysicalMaterial({ color: 0x222c38, roughness: 0.3, clearcoat: 0.5 });
+  const snowBelly = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
+  const orangeMat = new THREE.MeshStandardMaterial({ color: 0xff921c, roughness: 0.35 });
+  const woolRed = new THREE.MeshStandardMaterial({ color: 0xd62828, roughness: 0.75 });
+
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.54, 20, 18), darkCoat);
+  body.scale.set(0.95, 1.12, 0.88); body.position.y = 0.6; body.castShadow = true;
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 16), snowBelly);
+  belly.position.set(0, 0.54, 0.18);
+  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.1, 10, 22), woolRed);
+  scarf.rotation.x = Math.PI / 2; scarf.position.y = 0.84;
+  const scarfTail = new THREE.Mesh(new RoundedBoxGeometry(0.14, 0.36, 0.08, 2, 0.03), woolRed);
+  scarfTail.position.set(0.24, 0.68, 0.36); scarfTail.rotation.z = -0.2;
+
+  const wingL = new THREE.Mesh(new RoundedBoxGeometry(0.12, 0.46, 0.24, 3, 0.05), darkCoat);
+  wingL.position.set(-0.52, 0.64, 0);
+  const wingR = wingL.clone(); wingR.position.x = 0.52;
+
+  [-0.2, 0.2].forEach(fx => {
+    const foot = new THREE.Mesh(new RoundedBoxGeometry(0.22, 0.1, 0.34, 2, 0.04), orangeMat);
+    foot.position.set(fx, 0.05, 0.14);
+    g.add(foot);
+  });
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.25, 12), orangeMat);
+  beak.rotation.x = Math.PI / 2; beak.position.set(0, 0.92, 0.5);
+
+  [-0.15, 0.15].forEach(ex => {
+    const ew = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 12), snowBelly);
+    ew.position.set(ex, 1.0, 0.42);
+    const ep = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), new THREE.MeshBasicMaterial({ color: 0x111111 }));
+    ep.position.set(ex, 1.0, 0.5);
+    g.add(ew, ep);
+  });
+
+  const umbrella = new THREE.Mesh(new THREE.ConeGeometry(0.88, 0.44, 14), new THREE.MeshStandardMaterial({ color: 0xffd166, side: THREE.DoubleSide }));
+  umbrella.position.y = 1.52; umbrella.visible = false;
+
+  g.add(body, belly, scarf, scarfTail, wingL, wingR, beak, umbrella);
+  towerPivot.add(g);
+  return { group: g, wingL, wingR, umbrella };
+}
+const pip = buildPipPenguin();
+
+/* ---------------- Bevelled Wood, Ice & Gold Blocks ---------------- */
+const BW = 0.78, BH = 0.46, BL = 2.38;
+const geomAlongZ = new RoundedBoxGeometry(BW * 0.96, BH * 0.95, BL * 0.98, 3, 0.055);
+const geomAlongX = new RoundedBoxGeometry(BL * 0.98, BH * 0.95, BW * 0.96, 3, 0.055);
+
+let blocks = [], topRow = 9, topUsed = 3;
+let state = 'playing', twoPlayer = false, turn = 0, pullsLeft = 1;
+let baseTilt = 1.8, fanGust = 0, tiltSign = 1, scores = [0, 0], orbit = 0.62;
+let aiTimer = 0, aiTargetBlock = null, camShake = 0, hitStop = 0;
+let saveUsed = false, saveTimer = 0, saveTaps = 0, pendingLoser = 0;
+
+function showPrank(txt) {
+  prankBanner.textContent = txt;
+  prankBanner.classList.remove('show');
+  void prankBanner.offsetWidth;
+  prankBanner.classList.add('show');
+}
+
+function addBlock(row, slot, kind, wIdx) {
+  const alongZ = row % 2 === 0;
+  const mat = (kind === 'gold' ? GOLD_MAT : kind === 'ice' ? ICE_MAT : WOOD_MATS[wIdx % 4]).clone();
+  const mesh = new THREE.Mesh(alongZ ? geomAlongZ : geomAlongX, mat);
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  const off = (slot - 1) * BW;
+  const x = alongZ ? off : 0, z = alongZ ? 0 : off, y = BH * 0.5 + row * BH;
+  mesh.position.set(x, y, z);
+  towerPivot.add(mesh);
+  const b = {
+    row, slot, alongZ, kind, mesh, mat, homeX: x, homeY: y, homeZ: z,
+    pull: 0, lastClickStep: 0, state: 'tower', flyT: 0, dx: 0, dy: 0, dz: 0, dRot: 0, vx: 0, vy: 0, vz: 0, rx: 0, rz: 0
+  };
+  mesh.userData.ref = b;
+  blocks.push(b);
+}
+
+modeBtn.addEventListener('click', e => {
+  e.stopPropagation(); initAudio();
+  twoPlayer = !twoPlayer;
+  modeBtn.textContent = twoPlayer ? '2P' : '1P';
+  modeBtn.classList.toggle('on2p', twoPlayer);
+  rebuild();
+  showPrank(twoPlayer ? '2P PASS & PLAY!' : '1P VS AI BARNABY!');
+});
+
+function rebuild() {
+  blocks.forEach(b => { if (b.mesh.parent) b.mesh.parent.remove(b.mesh); });
+  blocks = [];
+  for (let r = 0; r < 10; r++) {
+    for (let s = 0; s < 3; s++) {
+      let kind = 'wood';
+      if (r >= 2 && r <= 8 && (r * 3 + s) % 6 === 1) kind = 'gold';
+      else if (r >= 1 && (r * 3 + s) % 5 === 0) kind = 'ice';
+      addBlock(r, s, kind, r + s);
+    }
+  }
+  topRow = 9; topUsed = 3;
+  turn = 0; pullsLeft = 1; baseTilt = 1.8; fanGust = 0; scores = [0, 0];
+  saveUsed = false; saveTimer = 0; savePrompt.style.display = 'none';
+  aiHand.visible = false; aiTargetBlock = null;
+  towerPivot.rotation.set(0, 0, 0);
+  pip.group.position.set(0, 10 * BH, 0); pip.group.rotation.set(0, 0, 0); pip.umbrella.visible = false;
+  timberModal.style.display = 'none';
+  syncGauge();
+  state = 'playing';
+}
+
+function calcRisk(row, slotOut) {
+  const rem = blocks.filter(b => b.state === 'tower' && b.row === row && b.slot !== slotOut);
+  if (rem.length === 0) return 24;
+  if (rem.length === 1) return rem[0].slot === 1 ? 3.2 : 19.2;
+  return rem.some(r => r.slot === 1) ? 1.95 : 1.15;
+}
+
+// Emergency Pip Balance Save Tap Handler!
+savePrompt.addEventListener('pointerdown', e => {
+  e.stopPropagation(); initAudio();
+  if (state !== 'saving') return;
+  saveTaps++;
+  knock(520 + saveTaps * 120, 0.09, 'triangle', 0.25);
+  safeVibrate(12);
+  savePrompt.textContent = `🐧 TAP FAST TO SAVE PIP! (${saveTaps}/3)`;
+  if (saveTaps >= 3) {
+    state = 'playing';
+    savePrompt.style.display = 'none';
+    baseTilt = 12.2;
+    fanGust = 0;
+    scores[0] += 250;
+    hitStop = 0.05;
+    [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => knock(f, 0.14, 'triangle', 0.25), i * 45));
+    showPrank('🐧 MIRACLE WING SAVE +250!!');
+    turn = 1 - pendingLoser;
+    pullsLeft = 1;
+    if (turn === 1 && !twoPlayer) aiTimer = 1.3;
+    syncGauge();
+  }
+});
+
+function extractBlock(b, actor, pullSign = 1) {
+  knock(340, 0.12, 'sine', 0.26, 660);
+  hitStop = 0.035; camShake = 0.16;
+  safeVibrate(14);
+  emitDust(b.mesh.position.x, b.mesh.position.y, b.mesh.position.z, b.kind === 'ice' ? 0xa8ecff : 0xf6d083, 12);
+
+  const mod = b.kind === 'ice' ? 0.62 : (b.kind === 'gold' ? 1.12 : 1.0);
+  baseTilt += calcRisk(b.row, b.slot) * mod;
+  tiltSign = (b.slot === 0 ? -1 : b.slot === 2 ? 1 : pullSign);
+
+  if (topUsed >= 3) { topRow++; topUsed = 0; }
+  const nr = topRow, ns = topUsed++, nAlongZ = nr % 2 === 0, off = (ns - 1) * BW;
+  b.state = 'flying'; b.flyT = 0;
+  b.dx = nAlongZ ? off : 0; b.dz = nAlongZ ? 0 : off; b.dy = BH * 0.5 + nr * BH;
+  b.dRot = nAlongZ !== b.alongZ ? Math.PI / 2 : 0;
+  b.nr = nr; b.ns = ns; b.nAlongZ = nAlongZ;
+
+  scores[actor] += b.kind === 'gold' ? 300 : b.kind === 'ice' ? 200 : 120;
+
+  if (baseTilt + fanGust >= 18.0) {
+    // Give Human Player 1 Miracle Wing Save Opportunity per Match!
+    if (actor === 0 && !saveUsed) {
+      saveUsed = true;
+      state = 'saving';
+      saveTimer = 1.9;
+      saveTaps = 0;
+      pendingLoser = actor;
+      savePrompt.textContent = '🐧 TAP FAST TO SAVE PIP! (0/3)';
+      savePrompt.style.display = 'block';
+      knock(240, 0.25, 'sawtooth', 0.28, 440);
+      syncGauge();
+      return;
+    }
+    setTimeout(() => collapseTower(actor), 260);
+    return;
+  }
+
+  let doubleNext = false;
+  if (b.kind === 'gold') {
+    [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => knock(f, 0.12, 'triangle', 0.22), i * 48));
+    if ((nr + ns) % 2 === 0) {
+      fanGust = 3.3;
+      showPrank('💨 DESK FAN PRANK! (+3.3° GUST)');
+    } else {
+      doubleNext = true;
+      showPrank('⚡ DOUBLE-PULL PRANK ON RIVAL!');
+    }
+  } else {
+    fanGust = Math.max(0, fanGust * 0.35);
+    showPrank(b.kind === 'ice' ? '❄️ SMOOTH ICE GLIDE +200!' : '🪵 CLEAN CRAFTSMAN PULL!');
+  }
+
+  pullsLeft--;
+  if (pullsLeft <= 0) {
+    turn = 1 - turn;
+    pullsLeft = doubleNext ? 2 : 1;
+    if (turn === 1 && !twoPlayer) { aiTimer = 1.25; aiTargetBlock = null; }
+  }
+  syncGauge();
+}
+
+function collapseTower(loser) {
+  if (state === 'collapsing' || state === 'ended') return;
+  state = 'collapsing';
+  savePrompt.style.display = 'none';
+  pullChip.style.display = 'none';
+  aiHand.visible = false;
+  camShake = 0.45;
+  safeVibrate([25, 40, 25]);
+  for (let i = 0; i < 6; i++) setTimeout(() => knock(200 - i * 18, 0.16, 'sawtooth', 0.26, 65), i * 65);
+  showPrank('TIMBER!! TOWER DOWN!');
+  pip.umbrella.visible = true;
+
+  blocks.forEach(b => {
+    b.state = 'fallen';
+    scene.attach(b.mesh);
+    b.vx = (b.mesh.position.x + tiltSign * 1.3) * (2.2 + Math.random() * 2.4);
+    b.vz = (b.mesh.position.z + (Math.random() - 0.5)) * 2.5;
+    b.vy = 1.6 + Math.random() * 3.2;
+    b.rx = (Math.random() - 0.5) * 9; b.rz = (Math.random() - 0.5) * 9;
+  });
+
+  setTimeout(() => {
+    state = 'ended';
+    const finalLayers = topRow + 1;
+    if (finalLayers > bestLayer) {
+      bestLayer = finalLayers;
+      safeLSSet('ttt3d_best_layer', String(bestLayer));
+    }
+    const win = 1 - loser;
+    const p1Win = win === 0;
+    document.getElementById('wcSub').textContent = twoPlayer ? 'TABLETOP VERDICT' : (p1Win ? 'MASTER BUILDER!' : 'TOPPLED!');
+    document.getElementById('wcTitle').textContent = twoPlayer
+      ? `PLAYER ${win + 1} WINS! 🏆`
+      : (p1Win ? 'BARNABY TOPPLED IT! 🐧' : 'PIP PARACHUTED SAFE!');
+    document.getElementById('wcDesc').textContent = p1Win
+      ? `Your Golden Prank Blocks pushed Barnaby past 18° on Layer ${finalLayers}!`
+      : `Reached ${finalLayers}F! Pull Center Blocks or Frosted Ice when tilt nears 15°.`;
+    document.getElementById('stHeight').textContent = `${finalLayers}F`;
+    document.getElementById('stPts').textContent = scores[0];
+    document.getElementById('stBest').textContent = `${bestLayer}F`;
+    timberModal.style.display = 'flex';
+  }, 1450);
+}
+
+function syncGauge() {
+  const t = Math.min(18, baseTilt + fanGust);
+  heightTag.textContent = `${topRow + 1}F`;
+  tiltText.textContent = `TILT ${(baseTilt + fanGust).toFixed(1)}° / 18°`;
+  const ang = THREE.MathUtils.degToRad(-165 + (t / 18) * 150);
+  needleLine.setAttribute('x2', (60 + Math.cos(ang) * 40).toFixed(1));
+  needleLine.setAttribute('y2', (50 + Math.sin(ang) * 40).toFixed(1));
+
+  const who = turn === 0 ? (twoPlayer ? 'P1 TURN' : 'YOUR TURN') : (twoPlayer ? 'P2 TURN' : 'BARNABY PULLING...');
+  turnLabel.textContent = `${who} · PULL ${pullsLeft}`;
+  scoreLabel.textContent = `${twoPlayer ? 'P1' : 'YOU'} ${scores[0]} · ${twoPlayer ? 'P2' : 'AI'} ${scores[1]}`;
+}
+
+/* ---------------- True Screen-Projected Axis Block Sliding & 360 Orbit ---------------- */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
+let drag = null;
+
+function getBlockScreenAxis(b) {
+  b.mesh.getWorldPosition(tmpA);
+  tmpB.copy(tmpA);
+  if (b.alongZ) tmpB.z += 1; else tmpB.x += 1;
+  tmpA.project(camera); tmpB.project(camera);
+  let sx = (tmpB.x - tmpA.x) * window.innerWidth * 0.5;
+  let sy = -(tmpB.y - tmpA.y) * window.innerHeight * 0.5;
+  const len = Math.hypot(sx, sy) || 1;
+  return { ax: sx / len, ay: sy / len };
+}
+
+canvas.addEventListener('pointerdown', e => {
+  if (state !== 'playing') return;
+  hasInteracted = true;
+  initAudio();
+  woodCoach.classList.add('hide');
+
+  if (turn === 0 || twoPlayer) {
+    ndc.x = (e.clientX / window.innerWidth) * 2 - 1;
+    ndc.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    ray.setFromCamera(ndc, camera);
+    const pool = blocks.filter(b => b.state === 'tower' && b.row < topRow - 1).map(b => b.mesh);
+    const hits = ray.intersectObjects(pool, false);
+    if (hits.length > 0) {
+      const b = hits[0].object.userData.ref;
+      const axis = getBlockScreenAxis(b);
+      const rVal = calcRisk(b.row, b.slot);
+      const riskTag = b.kind === 'gold' ? '✨ GOLD PRANK' : (b.kind === 'ice' ? '❄️ LOW-RISK ICE' : (rVal > 4 ? '⚠️ RISKY EDGE' : '🪵 STEADY WOOD'));
+      drag = { b, sx: e.clientX, sy: e.clientY, ax: axis.ax, ay: axis.ay, riskTag, sign: 1 };
+      b.mat.emissive = new THREE.Color(0x664411);
+      pullChip.style.display = 'block';
+      pullChip.style.left = `${e.clientX}px`;
+      pullChip.style.top = `${e.clientY}px`;
+      pullChip.textContent = `${riskTag} · SLIDE OUT`;
+      knock(500, 0.05, 'sine', 0.14);
+      return;
+    }
+  }
+  drag = { orbit: true, lx: e.clientX };
+});
+
+window.addEventListener('pointermove', e => {
+  if (!drag) return;
+  if (drag.orbit) {
+    orbit -= (e.clientX - drag.lx) * 0.009;
+    drag.lx = e.clientX;
+    return;
+  }
+  const b = drag.b;
+  const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+  // Allow sliding smoothly out from EITHER end of the block!
+  const proj = dx * drag.ax + dy * drag.ay;
+  const rawDist = Math.hypot(dx, dy);
+  const signedSlide = (Math.abs(proj) > 10 ? Math.sign(proj) : 1) * (Math.max(Math.abs(proj), rawDist * 0.72) / 56);
+  drag.sign = signedSlide >= 0 ? 1 : -1;
+  b.pull = THREE.MathUtils.clamp(signedSlide, -1.45, 1.45);
+
+  const absPull = Math.abs(b.pull);
+  const stepClick = Math.floor(absPull * 5);
+  if (stepClick !== b.lastClickStep) {
+    b.lastClickStep = stepClick;
+    knock(260 + stepClick * 55, 0.04, 'triangle', 0.12);
+  }
+
+  if (b.alongZ) b.mesh.position.z = b.homeZ + b.pull * 1.35;
+  else b.mesh.position.x = b.homeX + b.pull * 1.35;
+
+  pullChip.style.left = `${e.clientX}px`;
+  pullChip.style.top = `${e.clientY}px`;
+  pullChip.textContent = `${drag.riskTag} · ${Math.min(100, Math.round(absPull * 98))}%`;
+
+  if (absPull >= 1.02) {
+    b.mat.emissive = new THREE.Color(b.kind === 'gold' ? 0x664400 : 0x000000);
+    const pSign = drag.sign;
+    drag = null;
+    pullChip.style.display = 'none';
+    extractBlock(b, turn, pSign);
+  }
+});
+
+function endDrag() {
+  pullChip.style.display = 'none';
+  if (drag && drag.b) {
+    const b = drag.b;
+    b.pull = 0; b.mesh.position.set(b.homeX, b.homeY, b.homeZ);
+    b.mat.emissive = new THREE.Color(b.kind === 'gold' ? 0x664400 : 0x000000);
+  }
+  drag = null;
+}
+window.addEventListener('pointerup', endDrag);
+window.addEventListener('pointercancel', endDrag);
+
+shareBtn.addEventListener('click', e => {
+  e.stopPropagation(); initAudio();
+  const txt = `🐧 TIPSY TOWER TRICKS 3D: Stacked ${topRow + 1} Layers (${scores[0]} PTS) without toppling Pip! Best: ${bestLayer}F`;
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).catch(() => {});
+  shareBtn.textContent = '✅ COPIED!';
+  knock(520, 0.14, 'triangle', 0.24, 960);
+  setTimeout(() => { shareBtn.textContent = '📋 SHARE'; }, 1600);
+});
+
+againBtn.addEventListener('click', e => { e.stopPropagation(); initAudio(); rebuild(); showPrank('YOUR TURN · STEADY HANDS!'); });
+
+function updateCam(dt = 0.016) {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  const pf = Math.max(1, 0.65 / camera.aspect);
+  const r = 9.8 * pf;
+  const lookY = Math.min(4.8, (topRow * BH) * 0.56);
+  let cx = Math.sin(orbit) * r, cy = lookY + 3.1 * pf, cz = Math.cos(orbit) * r;
+  if (camShake > 0.01) {
+    cx += (Math.random() - 0.5) * camShake;
+    cy += (Math.random() - 0.5) * camShake * 0.6;
+    camShake *= Math.pow(0.015, dt);
+  }
+  camera.position.set(cx, cy, cz);
+  camera.lookAt(0, lookY + 0.35, 0);
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', () => updateCam(0.016));
+
+let paused = false;
+document.addEventListener('visibilitychange', () => { paused = document.hidden; });
+
+let prev = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  if (paused) { prev = now; return; }
+  const dt = Math.min(0.05, (now - prev) / 1000);
+  prev = now;
+
+  if (hitStop > 0) {
+    hitStop -= dt;
+    renderer.render(scene, camera);
+    return;
+  }
+
+  // Spin Brass Desk Fan & Wind Ribbons when Fan Gust is active!
+  fanBlades.rotation.z += dt * (fanGust > 0.5 ? 25 : 2.2);
+  windStreaks.forEach(ws => {
+    if (fanGust > 0.5) {
+      ws.phase = (ws.phase + dt * 1.9) % 1;
+      ws.m.position.set(-2.6 + ws.phase * 4.4, 1.3 + Math.sin(ws.phase * 6) * 0.6, 0.9 - ws.phase * 1.2);
+      ws.m.material.opacity = Math.sin(ws.phase * Math.PI) * 0.65;
+    } else {
+      ws.m.material.opacity = 0;
+    }
+  });
+
+  if (state === 'saving') {
+    saveTimer -= dt;
+    const shakeWobble = Math.sin(now * 0.04) * 0.24 * tiltSign;
+    towerPivot.rotation.z = shakeWobble;
+    pip.wingL.rotation.z = 0.35 + Math.sin(now * 0.05) * 0.85;
+    pip.wingR.rotation.z = -0.35 - Math.sin(now * 0.05) * 0.85;
+    if (saveTimer <= 0) {
+      collapseTower(pendingLoser);
+    }
+  } else if (state === 'playing') {
+    const deg = baseTilt + fanGust;
+    const rad = THREE.MathUtils.degToRad(deg * 0.56);
+    towerPivot.rotation.z = -(rad * 0.65 + Math.sin(now * 0.005) * rad * 0.35) * tiltSign;
+    towerPivot.rotation.x = Math.cos(now * 0.0035) * rad * 0.22;
+
+    const ty = (topRow + (topUsed > 0 ? 1 : 0)) * BH;
+    pip.group.position.y += (ty - pip.group.position.y) * Math.min(1, dt * 10);
+    const panicFlap = deg > 11 ? Math.sin(now * 0.025) * 0.65 : Math.sin(now * 0.006) * 0.12;
+    pip.wingL.rotation.z = 0.35 + panicFlap;
+    pip.wingR.rotation.z = -0.35 - panicFlap;
+
+    // Visible Animated Brass Clockwork Hand for AI Barnaby!
+    if (!twoPlayer && turn === 1) {
+      if (!aiTargetBlock) {
+        const pool = blocks.filter(b => b.state === 'tower' && b.row < topRow - 1);
+        if (pool.length === 0) collapseTower(1);
+        else {
+          pool.sort((a, b) => (calcRisk(a.row, a.slot) + Math.random() * 1.6) - (calcRisk(b.row, b.slot) + Math.random() * 1.6));
+          aiTargetBlock = pool[0];
+          aiTargetBlock.mat.emissive = new THREE.Color(0x553311);
+        }
+      }
+      if (aiTargetBlock) {
+        aiTimer -= dt;
+        const prog = Math.max(0, 1 - aiTimer / 1.25);
+        aiHand.visible = true;
+        const slideAmt = Math.max(0, (prog - 0.35) / 0.65) * 1.35;
+        if (aiTargetBlock.alongZ) {
+          aiTargetBlock.mesh.position.z = aiTargetBlock.homeZ + slideAmt;
+          aiHand.position.set(aiTargetBlock.homeX, aiTargetBlock.homeY, aiTargetBlock.homeZ + slideAmt + 1.45);
+          aiHand.rotation.y = 0;
+        } else {
+          aiTargetBlock.mesh.position.x = aiTargetBlock.homeX + slideAmt;
+          aiHand.position.set(aiTargetBlock.homeX + slideAmt + 1.45, aiTargetBlock.homeY, aiTargetBlock.homeZ);
+          aiHand.rotation.y = Math.PI / 2;
+        }
+        if (aiTimer <= 0) {
+          const chosen = aiTargetBlock;
+          chosen.mat.emissive = new THREE.Color(chosen.kind === 'gold' ? 0x664400 : 0x000000);
+          aiTargetBlock = null;
+          aiHand.visible = false;
+          aiTimer = 1.25;
+          extractBlock(chosen, 1, 1);
+        }
+      }
+    } else {
+      aiHand.visible = false;
+    }
+  } else if (state === 'collapsing') {
+    pip.group.position.y = Math.max(0.15, pip.group.position.y - dt * 2.1);
+    pip.group.rotation.y += dt * 2.5;
+  }
+
+  blocks.forEach(b => {
+    if (b.state === 'flying') {
+      b.flyT = Math.min(1, b.flyT + dt * 3.4);
+      const t = b.flyT;
+      b.mesh.position.set(
+        THREE.MathUtils.lerp(b.homeX, b.dx, t),
+        THREE.MathUtils.lerp(b.homeY, b.dy, t) + Math.sin(t * Math.PI) * 1.7,
+        THREE.MathUtils.lerp(b.homeZ, b.dz, t)
+      );
+      b.mesh.rotation.y = b.dRot * t;
+      if (t >= 1) {
+        b.state = 'tower'; b.row = b.nr; b.slot = b.ns; b.alongZ = b.nAlongZ;
+        b.homeX = b.dx; b.homeY = b.dy; b.homeZ = b.dz; b.pull = 0;
+        knock(220, 0.09, 'triangle', 0.28, 165);
+      }
+    } else if (b.state === 'fallen') {
+      b.vy -= 18 * dt;
+      b.mesh.position.x += b.vx * dt; b.mesh.position.y += b.vy * dt; b.mesh.position.z += b.vz * dt;
+      b.mesh.rotation.x += b.rx * dt; b.mesh.rotation.z += b.rz * dt;
+      if (b.mesh.position.y < 0.23) {
+        b.mesh.position.y = 0.23; b.vy = Math.abs(b.vy) * 0.3; b.vx *= 0.76; b.vz *= 0.76;
+      }
+    }
+  });
+
+  dustBits.forEach(d => {
+    if (d.life > 0) {
+      d.life -= dt; d.vy -= 9 * dt;
+      d.m.position.x += d.vx * dt; d.m.position.y += d.vy * dt; d.m.position.z += d.vz * dt;
+      if (d.life <= 0) d.m.visible = false;
+    }
+  });
+
+  updateCam(dt);
+  renderer.render(scene, camera);
+}
+
+rebuild();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
